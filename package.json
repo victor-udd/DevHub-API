@@ -1,0 +1,34 @@
+{
+  "name": "devhub-api",
+  "version": "1.0.0",
+  "description": "A backend service for developers to manage notes, articles, useful resources, and GitHub insights",
+  "homepage": "https://github.com/Vickytrip/DevHub-API#readme",
+  "bugs": {
+    "url": "https://github.com/Vickytrip/DevHub-API/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Vickytrip/DevHub-API.git"
+  },
+  "license": "ISC",
+  "author": "Victor",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "nodemon src/index.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "helmet": "^8.2.0",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "eslint": "^10.6.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-prettier": "^5.5.6",
+    "nodemon": "^3.1.14",
+    "prettier": "^3.9.1"
+  }
+}
