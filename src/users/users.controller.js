@@ -22,8 +22,8 @@ async function createUser(req, res, next) {
 
 async function getEveryUser(req, res, next) {
   try {
-    const user = await userService.getAllUsers;
-    res.status(200).json(user);
+    const users = await userService.getAllUsers();
+    res.status(200).json(users);
   } catch (err) {
     next(err);
   }
@@ -40,7 +40,7 @@ async function getUserById(req, res, next) {
 
 async function updateUser(req, res, next) {
   try {
-    const user = await userService.getUserById(req.params.id, req.body);
+    const user = await userService.updateUser(req.params.id, req.body);
     res.status(200).json(user);
   } catch (err) {
     next(err);
