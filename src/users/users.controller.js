@@ -4,23 +4,25 @@ import AppError from "../utils/appError.js";
 
 async function createUser(req, res, next) {
   try {
-    const { username, email } = req.body;
-    const existing = await userRepository.findByUsername(username);
-
-    if (existing) {
-      throw new AppError("Username already taken", 409);
-    }
-
-    const user = await userRepository.createUser(username, email);
-    res.status(201).json(user);
+    const result = await userService.createUser(req.body);
+    res.status(201).json(result);
   } catch (err) {
     next(err);
   }
-} // return to implement password
+}
+
+async function loginUser(req, res, next) {
+  try {
+    const result = await userService.loginUser(req.body);
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+}
 
 // Get users
 
-async function getEveryUser(req, res, next) {
+async function getAllUsers(req, res, next) {
   try {
     const users = await userService.getAllUsers();
     res.status(200).json(users);
@@ -31,6 +33,9 @@ async function getEveryUser(req, res, next) {
 
 async function getUserById(req, res, next) {
   try {
+    if (Number(req.params.id) !== req.user.userId) {
+      return next({ status: 403, message: "Forbidden: cannot access another user's data" });
+    }
     const user = await userService.getUserById(req.params.id);
     res.status(200).json(user);
   } catch (err) {
@@ -40,6 +45,9 @@ async function getUserById(req, res, next) {
 
 async function updateUser(req, res, next) {
   try {
+    if (Number(req.params.id) !== req.user.userId) {
+      return next({ status: 403, message: 'Forbidden: cannot access another user\'s data' });
+    }
     const user = await userService.updateUser(req.params.id, req.body);
     res.status(200).json(user);
   } catch (err) {
@@ -48,6 +56,9 @@ async function updateUser(req, res, next) {
 }
 async function deleteUser(req, res, next) {
   try {
+    if (Number(req.params.id) !== req.user.userId) {
+      return next({ status: 403, message: 'Forbidden: cannot access another user\'s data' });
+    }
     const user = await userService.deleteUser(req.params.id);
     res.status(204).send();
   } catch (err) {
@@ -57,7 +68,8 @@ async function deleteUser(req, res, next) {
 
 export default {
   createUser,
-  getEveryUser,
+  loginUser,
+  getAllUsers,
   getUserById,
   updateUser,
   deleteUser,
