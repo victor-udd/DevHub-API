@@ -18,6 +18,7 @@ async function createUser({ username, email, password }) {
   if (existing) throw new AppError("Username already taken", 409);
 
   const hashedPassword = await bcrypt.hash(password, 13);
+  console.log(hashedPassword)
   return userRepository.createUser(username, email, hashedPassword);
 }
 
