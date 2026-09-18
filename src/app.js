@@ -1,6 +1,7 @@
 import express from "express";
 import userRoutes from "./users/users.routes.js";
 import liveCheck from "./config/liveCheck.js";
+import errorHandler from "./middleware/errorHandler.js";
 
 const app = express();
 app.use(express.json());
@@ -12,11 +13,6 @@ app.use("/api/v1/users", userRoutes);
 app.use("/live", liveCheck);
 
 // GENERAL ERROR HANDLING
-app.use((err, req, res) => {
-  const status = err.status || 500;
-  const message = err.message || "Something went wrong";
-  console.error(err);
-  res.status(status).json({ error: message });
-});
+app.use(errorHandler);
 
 export default app;
