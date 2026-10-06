@@ -20,3 +20,7 @@ export const updateUserSchema = z.object({
 export const idParamSchema = z.object({
   id: z.string().regex(/^\d+$/, 'ID must be a positive integer'),
 });
+
+export const refreshTokenSchema = z.object({
+  refreshToken: z.string().min(1, 'Refresh token is required'),
+});

@@ -1,0 +1,62 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model refresh_tokens {
+  id         Int       @id @default(autoincrement())
+  user_id    Int
+  token      String    @unique @db.VarChar(255)
+  expires_at DateTime  @db.Timestamp(6)
+  created_at DateTime? @default(now()) @db.Timestamp(6)
+  users      users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model users {
+  id             Int              @id @default(autoincrement())
+  username       String           @unique @db.VarChar(255)
+  email          String           @unique @db.VarChar(255)
+  created_at     DateTime?        @default(now()) @db.Timestamp(6)
+  password       String           @default("") @db.VarChar(255)
+  refresh_tokens refresh_tokens[]
+  articles       articles[]
+  resources      resources[]
+  short_links    short_links[]
+}
+
+model articles {
+  id         Int       @id @default(autoincrement())
+  title      String    @db.VarChar(255)
+  slug       String    @unique @db.VarChar(255)
+  content    String
+  published  Boolean   @default(false)
+  user_id    Int
+  created_at DateTime? @default(now()) @db.Timestamp(6)
+  updated_at DateTime? @updatedAt @db.Timestamp(6)
+  users      users     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+}
+
+model resources {
+  id         Int       @id @default(autoincrement())
+  title      String    @db.VarChar(255)
+  url        String
+  tags       String[]
+  user_id    Int
+  created_at DateTime? @default(now()) @db.Timestamp(6)
+  users      users     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+}
+
+model short_links {
+  id           Int       @id @default(autoincrement())
+  code         String    @unique @db.VarChar(255)
+  original_url String
+  clicks       Int       @default(0)
+  expires_at   DateTime? @db.Timestamp(6)
+  user_id      Int
+  created_at   DateTime? @default(now()) @db.Timestamp(6)
+  users        users     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+}

@@ -1,4 +1,5 @@
 import AppError from "../utils/appError.js";
+import { configDotenv } from "dotenv";
 
 function errorHandler(err, req, res, next) {
   const isOperational =
@@ -6,7 +7,6 @@ function errorHandler(err, req, res, next) {
   const status = (err && err.status) || 500;
   const message = (err && err.message) || "Something went wrong";
 
-  // Log unexpected/internal errors with full stack
   if (!isOperational) {
     console.error("Unexpected error:", err);
   } else {

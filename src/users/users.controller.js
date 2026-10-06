@@ -66,6 +66,35 @@ async function deleteUser(req, res, next) {
   }
 }
 
+async function refresh(req, res, next) {
+  try {
+    const { refreshToken } = req.body;
+    const result = await userService.refreshAccessToken(refreshToken);
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function logout(req, res, next) {
+  try {
+    const { refreshToken } = req.body;
+    await userService.logoutUser(refreshToken);
+    res.status(204).send();
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function logoutAll(req, res, next) {
+  try {
+    await userService.logoutAllDevices(req.user.userId);
+    res.status(204).send();
+  } catch (err) {
+    next(err);
+  }
+}
+
 export default {
   createUser,
   loginUser,
@@ -73,4 +102,7 @@ export default {
   getUserById,
   updateUser,
   deleteUser,
+  refresh,  
+  logout,
+  logoutAll
 };

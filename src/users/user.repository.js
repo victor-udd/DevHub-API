@@ -53,6 +53,10 @@ async function deleteUser(id) {
   return result.rows[0];
 }
 
+async function deleteExpired() {
+  await pool.query('DELETE FROM refresh_tokens WHERE expires_at < NOW()');
+}
+
 export default {
   findAll,
   findById,
