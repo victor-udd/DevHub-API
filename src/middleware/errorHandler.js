@@ -1,5 +1,5 @@
 import AppError from "../utils/appError.js";
-import { configDotenv } from "dotenv";
+import 'dotenv/config';
 
 function errorHandler(err, req, res, next) {
   const isOperational =

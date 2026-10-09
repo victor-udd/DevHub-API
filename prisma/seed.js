@@ -1,8 +1,4 @@
-import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "../src/generated/prisma/client.ts";
-
-const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
-const prisma = new PrismaClient({ adapter });
+import prisma from "../src/config/prismaClient";
 
 async function main() {
   const user = await prisma.users.upsert({
@@ -10,7 +6,7 @@ async function main() {
     update: {},
     create: {
       username: "devuser",
-      email: "dev@example.com",
+      email: "victor@example.com",
       password: "placeholder_hash",
     },
   });

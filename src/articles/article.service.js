@@ -1,0 +1,45 @@
+import articleRepository from "./article.repository.js";
+import slugify from "../utils/slugify.js";
+import AppError from "../utils/appError.js";
+
+async function createArticle({ title, content }, userId) {
+  const baseSlug = slugify(title);
+  const existing = await articleRepository.findBySlug(baseSlug);
+  if (existing)
+    throw new AppError("An article with this title already exists", 409);
+
+  return articleRepository.create({
+    title,
+    content,
+    slug: baseSlug,
+    user_id: userId,
+  });
+}
+
+async function getAllArticles(query) {
+  const pageNum = Number(query?.page) || 1;
+  const limitNum = Number(query?.limit) || 10;
+
+  const { articles, total } = await articleRepository.findAll({
+    page: pageNum,
+    limit: limitNum,
+  });
+
+  return {
+    data: articles,
+    pagination: {
+      page: pageNum,
+      limit: limitNum,
+      total,
+      totalPages: Math.ceil(total / limitNum),
+    },
+  };
+}
+
+async function getArticleBySlug(slug) {
+  const article = await articleRepository.findBySlug(slug);
+  if (!article) throw new AppError("Article not found", 404);
+  return article;
+}
+
+export default { createArticle, getAllArticles, getArticleBySlug };
