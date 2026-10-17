@@ -39,4 +39,13 @@ async function updateArticle(req, res, next) {
   }
 }
 
-export default { createArticle, getAllArticles, getArticleBySlug, updateArticle };
+async function deleteArticle(req, res, next) {
+  try {
+    await articleService.deleteArticle(req.params.slug, req.user.userId);
+    res.status(204).send();
+  } catch (err) {
+    next(err);
+  }
+}
+
+export default { createArticle, getAllArticles, getArticleBySlug, updateArticle, deleteArticle };

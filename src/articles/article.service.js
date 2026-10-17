@@ -50,4 +50,12 @@ async function updateArticle(slug, fields, userId) {
   return articleRepository.updateBySlug(slug, fields);
 }
 
-export default { createArticle, getAllArticles, getArticleBySlug, updateArticle };
+async function deleteArticle(slug, userId) {
+  const article = await articleRepository.findBySlug(slug);
+  if (!article) throw new AppError('Article not found', 404);
+  if (article.user_id !== userId) throw new AppError('Forbidden: you can only delete your own articles', 403);
+
+  await articleRepository.deleteBySlug(slug);
+}
+
+export default { createArticle, getAllArticles, getArticleBySlug, updateArticle, deleteArticle };

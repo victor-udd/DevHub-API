@@ -27,4 +27,8 @@ async function updateBySlug(slug, data) {
   return prisma.articles.update({ where: { slug }, data });
 }
 
-export default { create, findBySlug, findAll, updateBySlug };
+async function deleteBySlug(slug) {
+  return prisma.articles.delete({ where: { slug } });
+}
+
+export default { create, findBySlug, findAll, updateBySlug, deleteBySlug };

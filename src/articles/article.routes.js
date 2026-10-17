@@ -36,4 +36,11 @@ router.patch(
   articleController.updateArticle
 );
 
+router.delete(
+  "/:slug",
+  authenticate,
+  validate(slugParamSchema, "params"),
+  articleController.deleteArticle
+);
+
 export default router;
