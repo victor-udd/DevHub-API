@@ -42,4 +42,12 @@ async function getArticleBySlug(slug) {
   return article;
 }
 
-export default { createArticle, getAllArticles, getArticleBySlug };
+async function updateArticle(slug, fields, userId) {
+  const article = await articleRepository.findBySlug(slug);
+  if (!article) throw new AppError('Article not found', 404);
+  if (article.user_id !== userId) throw new AppError('Forbidden: you can only edit your own articles', 403);
+
+  return articleRepository.updateBySlug(slug, fields);
+}
+
+export default { createArticle, getAllArticles, getArticleBySlug, updateArticle };

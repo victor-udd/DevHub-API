@@ -23,4 +23,8 @@ async function findAll({ page, limit }) {
   return { articles, total };
 }
 
-export default { create, findBySlug, findAll };
+async function updateBySlug(slug, data) {
+  return prisma.articles.update({ where: { slug }, data });
+}
+
+export default { create, findBySlug, findAll, updateBySlug };

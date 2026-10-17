@@ -30,4 +30,13 @@ async function getArticleBySlug(req, res, next) {
   }
 }
 
-export default { createArticle, getAllArticles, getArticleBySlug };
+async function updateArticle(req, res, next) {
+  try {
+    const article = await articleService.updateArticle(req.params.slug, req.body, req.user.userId);
+    res.status(200).json(article);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export default { createArticle, getAllArticles, getArticleBySlug, updateArticle };

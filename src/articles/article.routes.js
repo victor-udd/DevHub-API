@@ -6,6 +6,7 @@ import articleController from "./article.controller.js";
 import { paginationSchema } from "./article.validation.js";
 import { slugParamSchema } from "./article.validation.js";
 import { log } from "node:console";
+import { updateArticleSchema } from "./article.validation.js";
 
 const router = express.Router();
 
@@ -25,6 +26,14 @@ router.get(
   "/:slug",
   validate(slugParamSchema, "params"),
   articleController.getArticleBySlug
+);
+
+router.patch(
+  "/:slug",
+  authenticate,
+  validate(slugParamSchema, "params"),
+  validate(updateArticleSchema, "body"),
+  articleController.updateArticle
 );
 
 export default router;

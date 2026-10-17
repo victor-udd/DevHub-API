@@ -22,3 +22,13 @@ export const paginationSchema = z.object({
     .optional()
     .default("10"),
 });
+
+export const updateArticleSchema = z
+  .object({
+    title: z.string().min(1, "Title cannot be empty").optional(),
+    content: z.string().min(1, "Content cannot be empty").optional(),
+  })
+  .refine(
+    (data) => Object.keys(data).length > 0,
+    "Provide at least one field to update"
+  );
