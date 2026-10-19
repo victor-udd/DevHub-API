@@ -8,16 +8,32 @@ async function findBySlug(slug) {
   return prisma.articles.findUnique({ where: { slug } });
 }
 
-async function findAll({ page, limit }) {
+async function findAll({ page, limit, search, viewerId }) {
   const skip = (page - 1) * limit;
+
+  const visibility = viewerId
+    ? { OR: [{ published: true }, { user_id: viewerId }] }
+    : { published: true };
+
+  const searchFilter = search
+    ? {
+        OR: [
+          { title: { contains: search, mode: "insensitive" } },
+          { content: { contains: search, mode: "insensitive" } },
+        ],
+      }
+    : {};
+
+  const where = { AND: [visibility, searchFilter] };
 
   const [articles, total] = await Promise.all([
     prisma.articles.findMany({
+      where,
       skip,
       take: limit,
-      orderBy: { created_at: 'desc' },
+      orderBy: { created_at: "desc" },
     }),
-    prisma.articles.count(),
+    prisma.articles.count({ where }),
   ]);
 
   return { articles, total };

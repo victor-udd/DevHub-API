@@ -1,12 +1,14 @@
 import express from "express";
 import validate from "../middleware/validate.js";
 import authenticate from "../middleware/authenticate.js";
-import { createArticleSchema } from "./article.validation.js";
+import {
+  createArticleSchema,
+  updateArticleSchema,
+  paginationSchema,
+  slugParamSchema,
+} from "./article.validation.js";
 import articleController from "./article.controller.js";
-import { paginationSchema } from "./article.validation.js";
-import { slugParamSchema } from "./article.validation.js";
-import { log } from "node:console";
-import { updateArticleSchema } from "./article.validation.js";
+import optionalAuthenticate from "../middleware/optionalAuthenticate.js";
 
 const router = express.Router();
 
@@ -16,14 +18,17 @@ router.post(
   validate(createArticleSchema),
   articleController.createArticle
 );
+
 router.get(
   "/",
+  optionalAuthenticate,
   validate(paginationSchema, "query"),
   articleController.getAllArticles
 );
 
 router.get(
   "/:slug",
+  optionalAuthenticate,
   validate(slugParamSchema, "params"),
   articleController.getArticleBySlug
 );

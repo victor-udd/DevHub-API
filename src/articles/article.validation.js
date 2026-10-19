@@ -3,6 +3,7 @@ import { z } from "zod";
 export const createArticleSchema = z.object({
   title: z.string().min(1, "Title is required"),
   content: z.string().min(1, "Content is required"),
+  published: z.boolean().optional()
 });
 
 export const slugParamSchema = z.object({
@@ -21,12 +22,19 @@ export const paginationSchema = z.object({
     .refine((v) => Number(v) <= 100, "limit cannot exceed 100")
     .optional()
     .default("10"),
+  search: z
+    .string()
+    .trim()
+    .min(1, "search cannot be empty")
+    .max(100)
+    .optional(),
 });
 
 export const updateArticleSchema = z
   .object({
     title: z.string().min(1, "Title cannot be empty").optional(),
     content: z.string().min(1, "Content cannot be empty").optional(),
+    published: z.boolean().optional()
   })
   .refine(
     (data) => Object.keys(data).length > 0,
