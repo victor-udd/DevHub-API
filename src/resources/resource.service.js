@@ -1,8 +1,16 @@
 import resourceRepository from "./resource.repository.js";
+import cache, { TTL_SECONDS } from "../utils/cache.js";
 import AppError from "../utils/appError.js";
 
 async function createResource({ title, url, tags }, userId) {
-  return resourceRepository.create({ title, url, tags, user_id: userId });
+  const resource = await resourceRepository.create({
+    title,
+    url,
+    tags,
+    user_id: userId,
+  });
+  await cache.deleteByPrefix(`resources:${userId}:`);
+  return resource;
 }
 
 async function getResources(query, userId) {
@@ -15,6 +23,10 @@ async function getResources(query, userId) {
         .filter(Boolean)
     : [];
 
+  const cacheKey = `resources:${userId}:list:${page}:${limit}:${(query?.search ?? "").toLowerCase()}:${tags.join(",")}`;
+  const cached = await cache.getJSON(cacheKey);
+  if (cached) return cached;
+
   const { resources, total } = await resourceRepository.findAll({
     userId,
     page,
@@ -23,16 +35,20 @@ async function getResources(query, userId) {
     tags,
   });
 
-  return {
+  const result = {
     data: resources,
     pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
   };
+
+  await cache.setJSON(cacheKey, result, TTL_SECONDS);
+  return result;
 }
 
 async function deleteResource(id, userId) {
   const resource = await resourceRepository.findByIdForUser(Number(id), userId);
   if (!resource) throw new AppError("Resource not found", 404);
   await resourceRepository.deleteById(resource.id);
+  await cache.deleteByPrefix(`resources:${userId}:`);
 }
 
 export default { createResource, getResources, deleteResource };
