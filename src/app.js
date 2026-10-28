@@ -1,3 +1,4 @@
+import { configDotenv } from "dotenv";
 import express from "express";
 import userRoutes from "./users/users.routes.js";
 import liveCheck from "./config/liveCheck.js";
@@ -5,9 +6,13 @@ import errorHandler from "./middleware/errorHandler.js";
 import articleRoutes from "./articles/article.routes.js";
 import resourceRoutes from "./resources/resource.routes.js";
 import { linkRouter, redirectRouter } from "./links/link.routes.js";
+import { generalLimiter } from './middleware/rateLimiters.js';
 
 const app = express();
 app.use(express.json());
+app.use(generalLimiter);
+
+if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
 
 // ROUTES
 app.use("/api/v1/users", userRoutes);

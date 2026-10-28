@@ -10,6 +10,7 @@ import {
 import usersController from "./users.controller.js";
 import authenticate from "../middleware/authenticate.js";
 import authorizeOwner from "../middleware/authorizeOwner.js";
+import { loginLimiter } from "../middleware/rateLimiters.js";
 
 const router = express.Router();
 
@@ -18,9 +19,23 @@ router.post(
   validate(createUserSchema),
   usersController.createUser
 );
-router.post("/login", validate(loginSchema), usersController.loginUser);
+router.post(
+  "/login",
+  loginLimiter,
+  validate(loginSchema),
+  usersController.loginUser
+);
+
+router.post(
+  "/refresh-token",
+  validate(refreshTokenSchema),
+  usersController.refresh
+);
+router.post("/logout", usersController.logout);
+router.post("/logout-all", authenticate, usersController.logoutAll);
 
 router.get("/", usersController.getAllUsers);
+
 router.get(
   "/:id",
   authenticate,
@@ -28,6 +43,7 @@ router.get(
   authorizeOwner,
   usersController.getUserById
 );
+
 
 router.patch(
   "/:id",
@@ -45,14 +61,5 @@ router.delete(
   authorizeOwner,
   usersController.deleteUser
 );
-
-router.post(
-  "/refresh-token",
-  validate(refreshTokenSchema),
-  usersController.refresh
-);
-router.post("/logout", usersController.logout);
-
-router.post("/logout-all", authenticate, usersController.logoutAll);
 
 export default router;

@@ -50,7 +50,13 @@ async function loginUser({ email, password }) {
 async function updateUser(id, fields) {
   const existing = await userRepository.findById(id);
   if (!existing) throw new AppError("User not found", 404);
-  return userRepository.updateUser(id, fields);
+
+  const updateFields = { ...fields };
+  if (updateFields.password) {
+    updateFields.password = await bcrypt.hash(updateFields.password, 13);
+  }
+
+  return userRepository.updateUser(id, updateFields);
 }
 
 async function deleteUser(id) {
@@ -112,5 +118,5 @@ export default {
   deleteUser,
   logoutUser,
   logoutAllDevices,
-  refreshAccessToken
+  refreshAccessToken,
 };
