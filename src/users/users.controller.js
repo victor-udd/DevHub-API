@@ -1,6 +1,11 @@
-import userRepository from "./user.repository.js";
 import userService from "./user.service.js";
-import AppError from "../utils/appError.js";
+import { ForbiddenError } from "../utils/errors.js";
+
+function assertOwner(req) {
+  if (Number(req.params.id) !== req.user.userId) {
+    throw new ForbiddenError("Forbidden: cannot access another user's data");
+  }
+}
 
 async function createUser(req, res, next) {
   try {
@@ -33,9 +38,7 @@ async function getAllUsers(req, res, next) {
 
 async function getUserById(req, res, next) {
   try {
-    if (Number(req.params.id) !== req.user.userId) {
-      return next({ status: 403, message: "Forbidden: cannot access another user's data" });
-    }
+    assertOwner(req);
     const user = await userService.getUserById(req.params.id);
     res.status(200).json(user);
   } catch (err) {
@@ -45,21 +48,18 @@ async function getUserById(req, res, next) {
 
 async function updateUser(req, res, next) {
   try {
-    if (Number(req.params.id) !== req.user.userId) {
-      return next({ status: 403, message: 'Forbidden: cannot access another user\'s data' });
-    }
+    assertOwner(req);
     const user = await userService.updateUser(req.params.id, req.body);
     res.status(200).json(user);
   } catch (err) {
     next(err);
   }
 }
+
 async function deleteUser(req, res, next) {
   try {
-    if (Number(req.params.id) !== req.user.userId) {
-      return next({ status: 403, message: 'Forbidden: cannot access another user\'s data' });
-    }
-    const user = await userService.deleteUser(req.params.id);
+    assertOwner(req);
+    await userService.deleteUser(req.params.id);
     res.status(204).send();
   } catch (err) {
     next(err);
@@ -102,7 +102,7 @@ export default {
   getUserById,
   updateUser,
   deleteUser,
-  refresh,  
+  refresh,
   logout,
-  logoutAll
+  logoutAll,
 };

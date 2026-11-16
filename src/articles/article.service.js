@@ -1,7 +1,11 @@
 import articleRepository from "./article.repository.js";
 import slugify from "../utils/slugify.js";
-import AppError from "../utils/appError.js";
 import cache, { TTL_SECONDS } from "../utils/cache.js";
+import {
+  ArticleNotFoundError,
+  ForbiddenError,
+  SlugTakenError,
+} from "../utils/errors.js";
 
 async function invalidateArticleCache(slug) {
   if (slug) await cache.del(`articles:slug:${slug}`);
@@ -11,18 +15,15 @@ async function invalidateArticleCache(slug) {
 async function createArticle({ title, content, published }, userId) {
   const baseSlug = slugify(title);
   const existing = await articleRepository.findBySlug(baseSlug);
-  if (existing)
-    throw new AppError("An article with this title already exists", 409);
+  if (existing) throw new SlugTakenError();
 
-  return articleRepository.create({
+  const article = await articleRepository.create({
     title,
     content,
     slug: baseSlug,
     published: published ?? false,
     user_id: userId,
   });
-
-  const article = await articleRepository.create({/* ...as before... */});
   await invalidateArticleCache();
   return article;
 }
@@ -33,6 +34,7 @@ async function getAllArticles(query, viewerId) {
   const search = query?.search;
 
   const cacheKey = `articles:list:${pageNum}:${limitNum}:${(search ?? "").toLowerCase()}`;
+  // signed-in viewers can see their own drafts, so never serve them cached data
   if (!viewerId) {
     const cached = await cache.getJSON(cacheKey);
     if (cached) return cached;
@@ -68,34 +70,44 @@ async function getArticleBySlug(slug, viewerId) {
 
   const article = await articleRepository.findBySlug(slug);
   if (!article || (!article.published && article.user_id !== viewerId)) {
-    throw new AppError("Article not found", 404);
+    throw new ArticleNotFoundError();
   }
 
-  if (!viewerId && article.published)
+  // drafts are never cached
+  if (!viewerId && article.published) {
     await cache.setJSON(cacheKey, article, TTL_SECONDS);
+  }
   return article;
 }
 
 async function updateArticle(slug, fields, userId) {
   const article = await articleRepository.findBySlug(slug);
-  if (!article) throw new AppError("Article not found", 404);
-  if (article.user_id !== userId)
-    throw new AppError("Forbidden: you can only edit your own articles", 403);
+  if (!article) throw new ArticleNotFoundError();
+  if (article.user_id !== userId) {
+    throw new ForbiddenError("Forbidden: you can only edit your own articles");
+  }
 
-  return articleRepository.updateBySlug(slug, fields);
+  // a new title means a new slug, otherwise old links keep resolving
+  const data = { ...fields };
+  if (fields.title && fields.title !== article.title) {
+    const newSlug = slugify(fields.title);
+    const taken = await articleRepository.findBySlug(newSlug);
+    if (taken && taken.id !== article.id) throw new SlugTakenError();
+    data.slug = newSlug;
+  }
 
-  const updated = await articleRepository.updateBySlug(slug, fields);
+  const updated = await articleRepository.updateBySlug(slug, data);
   await invalidateArticleCache(slug);
+  if (data.slug && data.slug !== slug) await invalidateArticleCache(data.slug);
   return updated;
 }
 
 async function deleteArticle(slug, userId) {
   const article = await articleRepository.findBySlug(slug);
-  if (!article) throw new AppError("Article not found", 404);
-  if (article.user_id !== userId)
-    throw new AppError("Forbidden: you can only delete your own articles", 403);
-
-  await articleRepository.deleteBySlug(slug);
+  if (!article) throw new ArticleNotFoundError();
+  if (article.user_id !== userId) {
+    throw new ForbiddenError("Forbidden: you can only delete your own articles");
+  }
 
   await articleRepository.deleteBySlug(slug);
   await invalidateArticleCache(slug);

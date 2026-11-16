@@ -1,9 +1,12 @@
 import { z } from "zod";
 
 export const createArticleSchema = z.object({
-  title: z.string().min(1, "Title is required"),
-  content: z.string().min(1, "Content is required"),
-  published: z.boolean().optional()
+  title: z.string().min(1, "Title is required").max(255, "Title is too long"),
+  content: z
+    .string()
+    .min(1, "Content is required")
+    .max(100000, "Content is too long"),
+  published: z.boolean().optional(),
 });
 
 export const slugParamSchema = z.object({
@@ -32,9 +35,17 @@ export const paginationSchema = z.object({
 
 export const updateArticleSchema = z
   .object({
-    title: z.string().min(1, "Title cannot be empty").optional(),
-    content: z.string().min(1, "Content cannot be empty").optional(),
-    published: z.boolean().optional()
+    title: z
+      .string()
+      .min(1, "Title cannot be empty")
+      .max(255, "Title is too long")
+      .optional(),
+    content: z
+      .string()
+      .min(1, "Content cannot be empty")
+      .max(100000, "Content is too long")
+      .optional(),
+    published: z.boolean().optional(),
   })
   .refine(
     (data) => Object.keys(data).length > 0,

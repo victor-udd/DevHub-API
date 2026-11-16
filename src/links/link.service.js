@@ -2,7 +2,11 @@ import linkRepository from "./link.repository.js";
 import cache, { TTL_SECONDS } from "../utils/cache.js";
 import { generateId } from "../utils/snowflake.js";
 import { encodeBase62 } from "../utils/base62.js";
-import AppError from "../utils/appError.js";
+import logger from "../config/logger.js";
+import {
+  LinkExpiredError,
+  LinkNotFoundError,
+} from "../utils/errors.js";
 
 const BASE_URL = process.env.BASE_URL || "http://localhost:3000";
 
@@ -35,7 +39,7 @@ async function resolveCode(code) {
 
   if (!link) {
     const row = await linkRepository.findByCode(code);
-    if (!row) throw new AppError("Link not found", 404);
+    if (!row) throw new LinkNotFoundError();
 
     link = { id: row.id, url: row.original_url, expiresAt: row.expires_at };
 
@@ -48,11 +52,13 @@ async function resolveCode(code) {
   }
 
   if (link.expiresAt && new Date(link.expiresAt) <= new Date()) {
-    throw new AppError("Link has expired", 410);
+    throw new LinkExpiredError();
   }
+
+  // fire and forget: counting a click must never slow down or break the redirect
   linkRepository
     .incrementClicks(link.id)
-    .catch((err) => console.error("Click count failed:", err.message));
+    .catch((err) => logger.error({ err }, "Click count failed"));
 
   return link.url;
 }

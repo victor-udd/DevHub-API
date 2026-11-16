@@ -1,4 +1,4 @@
-import prisma from "../src/config/prismaClient";
+import prisma from "../src/config/prismaClient.js";
 
 async function main() {
   const user = await prisma.users.upsert({

@@ -1,5 +1,5 @@
-import redis from '../config/redisClient.js';
-import { configDotenv } from 'dotenv';
+import logger from "../config/logger.js";
+import redis from "../config/redisClient.js";
 
 export const TTL_SECONDS = Number(process.env.CACHE_TTL_SECONDS) || 300;
 
@@ -8,16 +8,16 @@ async function getJSON(key) {
     const value = await redis.get(key);
     return value ? JSON.parse(value) : null;
   } catch (err) {
-    console.error('Cache get failed:', err.message);
+    logger.warn({ err, key }, "Cache get failed");
     return null;
   }
 }
 
 async function setJSON(key, value, ttl = TTL_SECONDS) {
   try {
-    await redis.set(key, JSON.stringify(value), 'EX', ttl);
+    await redis.set(key, JSON.stringify(value), "EX", ttl);
   } catch (err) {
-    console.error('Cache set failed:', err.message);
+    logger.warn({ err, key }, "Cache set failed");
   }
 }
 
@@ -25,17 +25,20 @@ async function del(...keys) {
   try {
     if (keys.length) await redis.del(...keys);
   } catch (err) {
-    console.error('Cache del failed:', err.message);
+    logger.warn({ err, keys }, "Cache del failed");
   }
 }
 
 async function deleteByPrefix(prefix) {
   try {
-    for await (const keys of redis.scanStream({ match: `${prefix}*`, count: 100 })) {
+    for await (const keys of redis.scanStream({
+      match: `${prefix}*`,
+      count: 100,
+    })) {
       if (keys.length) await redis.del(...keys);
     }
   } catch (err) {
-    console.error('Cache prefix delete failed:', err.message);
+    logger.warn({ err, prefix }, "Cache prefix delete failed");
   }
 }
 

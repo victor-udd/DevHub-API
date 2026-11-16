@@ -1,8 +1,16 @@
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
+import { randomUUID } from "node:crypto";
 import userRepository from "./user.repository.js";
 import refreshTokenRepository from "../utils/refreshTokenRepository.js";
-import AppError from "../utils/appError.js";
+import {
+  InvalidCredentialsError,
+  InvalidTokenError,
+  UserNotFoundError,
+  UsernameTakenError,
+} from "../utils/errors.js";
+
+const REFRESH_TTL_MS = 7 * 86_400_000;
 
 // USERS
 
@@ -12,32 +20,29 @@ async function getAllUsers() {
 
 async function getUserById(id) {
   const user = await userRepository.findById(id);
-  if (!user) throw new AppError("User not found", 404);
+  if (!user) throw new UserNotFoundError();
   return user;
 }
 
 async function createUser({ username, email, password }) {
   const existing = await userRepository.findByUsername(username);
-  if (existing) throw new AppError("Username already taken", 409);
+  if (existing) throw new UsernameTakenError();
 
   const hashedPassword = await bcrypt.hash(password, 13);
-  console.log(hashedPassword);
   return userRepository.createUser(username, email, hashedPassword);
 }
 
 async function loginUser({ email, password }) {
   const user = await userRepository.findByEmail(email);
-  if (!user) throw new AppError("Invalid credentials", 401);
+  if (!user) throw new InvalidCredentialsError();
 
   const passwordMatches = await bcrypt.compare(password, user.password);
-  if (!passwordMatches) throw new AppError("Invalid credentials", 401);
+  if (!passwordMatches) throw new InvalidCredentialsError();
 
   const accessToken = generateAccessToken(user);
   const refreshToken = generateRefreshToken(user);
 
-  const expiresAt = new Date();
-  expiresAt.setDate(expiresAt.getDate() + 7);
-
+  const expiresAt = new Date(Date.now() + REFRESH_TTL_MS);
   await refreshTokenRepository.saveToken(user.id, refreshToken, expiresAt);
 
   return {
@@ -49,7 +54,7 @@ async function loginUser({ email, password }) {
 
 async function updateUser(id, fields) {
   const existing = await userRepository.findById(id);
-  if (!existing) throw new AppError("User not found", 404);
+  if (!existing) throw new UserNotFoundError();
 
   const updateFields = { ...fields };
   if (updateFields.password) {
@@ -61,7 +66,7 @@ async function updateUser(id, fields) {
 
 async function deleteUser(id) {
   const deleted = await userRepository.deleteUser(id);
-  if (!deleted) throw new AppError("User not found", 404);
+  if (!deleted) throw new UserNotFoundError();
   return deleted;
 }
 
@@ -84,29 +89,46 @@ function generateAccessToken(user) {
 }
 
 function generateRefreshToken(user) {
-  return jwt.sign({ userId: user.id }, process.env.JWT_REFRESH_SECRET, {
-    expiresIn: "7d",
-  });
+  // Without a unique jti, two tokens signed in the same second for the same
+  // user would be identical strings, and rotation could not tell them apart.
+  return jwt.sign(
+    { userId: user.id, jti: randomUUID() },
+    process.env.JWT_REFRESH_SECRET,
+    { expiresIn: "7d" }
+  );
 }
 
 async function refreshAccessToken(refreshToken) {
-  if (!refreshToken) throw new AppError("Refresh token required", 401);
+  if (!refreshToken) throw new InvalidTokenError("Refresh token required");
 
   let decoded;
   try {
     decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
-  } catch (err) {
-    throw new AppError("Invalid or expired refresh token", 401);
+  } catch {
+    throw new InvalidTokenError("Invalid or expired refresh token");
   }
 
   const stored = await refreshTokenRepository.findToken(refreshToken);
-  if (!stored) throw new AppError("Refresh token not recognized", 401);
+  if (!stored) {
+    // Validly signed but not in the DB: it was already used or revoked, so
+    // assume it was copied and kill every session for that user.
+    await refreshTokenRepository.deleteAllForUser(decoded.userId);
+    throw new InvalidTokenError("Refresh token not recognized");
+  }
 
   const user = await userRepository.findById(decoded.userId);
-  if (!user) throw new AppError("User not found", 404);
+  if (!user) throw new UserNotFoundError();
 
-  const newAccessToken = generateAccessToken(user);
-  return { accessToken: newAccessToken };
+  // single use: consume the old token, hand out a brand new pair
+  await refreshTokenRepository.deleteToken(refreshToken);
+  const newRefreshToken = generateRefreshToken(user);
+  await refreshTokenRepository.saveToken(
+    user.id,
+    newRefreshToken,
+    new Date(Date.now() + REFRESH_TTL_MS)
+  );
+
+  return { accessToken: generateAccessToken(user), refreshToken: newRefreshToken };
 }
 
 export default {

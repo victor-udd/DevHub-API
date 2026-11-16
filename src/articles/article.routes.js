@@ -1,6 +1,7 @@
 import express from "express";
 import validate from "../middleware/validate.js";
 import authenticate from "../middleware/authenticate.js";
+import idempotency from "../middleware/idempotency.js";
 import {
   createArticleSchema,
   updateArticleSchema,
@@ -15,6 +16,7 @@ const router = express.Router();
 router.post(
   "/",
   authenticate,
+  idempotency,
   validate(createArticleSchema),
   articleController.createArticle
 );

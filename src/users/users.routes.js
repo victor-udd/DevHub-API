@@ -31,10 +31,11 @@ router.post(
   validate(refreshTokenSchema),
   usersController.refresh
 );
-router.post("/logout", usersController.logout);
+router.post("/logout", validate(refreshTokenSchema), usersController.logout);
 router.post("/logout-all", authenticate, usersController.logoutAll);
 
-router.get("/", usersController.getAllUsers);
+// private: it lists every account's email
+router.get("/", authenticate, usersController.getAllUsers);
 
 router.get(
   "/:id",
@@ -43,7 +44,6 @@ router.get(
   authorizeOwner,
   usersController.getUserById
 );
-
 
 router.patch(
   "/:id",

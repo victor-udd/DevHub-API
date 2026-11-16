@@ -1,5 +1,7 @@
 import express from "express";
 import pool from "./db.js";
+import logger from "./logger.js";
+
 const router = express.Router();
 
 router.get("/", async (req, res) => {
@@ -12,7 +14,7 @@ router.get("/", async (req, res) => {
       timestamp: new Date(),
     });
   } catch (error) {
-    console.error("Health check failed:", error);
+    logger.error({ err: error }, "Health check failed");
 
     res.status(503).json({
       status: "DOWN",
