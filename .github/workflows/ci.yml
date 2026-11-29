@@ -1,13 +1,23 @@
 name: CI
 
 on:
-  pull_request:
   push:
-    branches: [main]
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to the same ref makes older runs irrelevant.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     services:
       postgres:
@@ -18,7 +28,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd 'pg_isready -U postgres'
+          --health-cmd 'pg_isready -U postgres -d devhub_test'
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -58,5 +68,5 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npx prisma generate
       - run: npx prisma migrate deploy
-      - run: npm run lint --if-present
+      - run: npm run lint
       - run: npm test
