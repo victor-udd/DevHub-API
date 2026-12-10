@@ -70,7 +70,7 @@ jobs:
           echo "DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/devhub_test" >> "$GITHUB_ENV"
           echo "REDIS_URL=redis://127.0.0.1:${{ job.services.redis.ports['6379'] }}/1" >> "$GITHUB_ENV"
       - run: npm ci --ignore-scripts
-      - run: npx prisma generate
-      - run: npx prisma migrate deploy
+      - run: npx prisma generate --config=prisma.config.ts
+      - run: npx prisma migrate deploy --config=prisma.config.ts
       - run: npm run lint
       - run: npm test
