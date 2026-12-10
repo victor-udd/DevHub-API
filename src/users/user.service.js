@@ -128,7 +128,10 @@ async function refreshAccessToken(refreshToken) {
     new Date(Date.now() + REFRESH_TTL_MS)
   );
 
-  return { accessToken: generateAccessToken(user), refreshToken: newRefreshToken };
+  return {
+    accessToken: generateAccessToken(user),
+    refreshToken: newRefreshToken,
+  };
 }
 
 export default {

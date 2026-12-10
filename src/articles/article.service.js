@@ -106,7 +106,9 @@ async function deleteArticle(slug, userId) {
   const article = await articleRepository.findBySlug(slug);
   if (!article) throw new ArticleNotFoundError();
   if (article.user_id !== userId) {
-    throw new ForbiddenError("Forbidden: you can only delete your own articles");
+    throw new ForbiddenError(
+      "Forbidden: you can only delete your own articles"
+    );
   }
 
   await articleRepository.deleteBySlug(slug);

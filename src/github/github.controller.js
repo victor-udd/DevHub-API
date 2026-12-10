@@ -1,4 +1,4 @@
-import githubService from './github.service.js';
+import githubService from "./github.service.js";
 
 async function getActivity(req, res, next) {
   try {

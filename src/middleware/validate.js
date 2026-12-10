@@ -7,8 +7,8 @@ function validate(schema, source = "body") {
       const message = result.error.issues[0].message;
       return next(new AppError(message, 400));
     }
-    if (source === 'query') {
-      Object.defineProperty(req, 'query', {
+    if (source === "query") {
+      Object.defineProperty(req, "query", {
         value: result.data,
         writable: true,
         configurable: true,

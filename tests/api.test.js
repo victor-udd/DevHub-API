@@ -31,7 +31,10 @@ afterAll(async () => {
 
 describe("auth", () => {
   it("registers without leaking the password", async () => {
-    const res = await api.post("/api/v1/users/register").send(creds).expect(201);
+    const res = await api
+      .post("/api/v1/users/register")
+      .send(creds)
+      .expect(201);
     expect(res.body.password).toBeUndefined();
   });
 
@@ -57,7 +60,10 @@ describe("auth", () => {
   });
 
   it("protects private routes", async () => {
-    await api.post("/api/v1/articles").send({ title: "x", content: "y" }).expect(401);
+    await api
+      .post("/api/v1/articles")
+      .send({ title: "x", content: "y" })
+      .expect(401);
     await api.get("/api/v1/users").expect(401);
   });
 
@@ -289,7 +295,8 @@ describe("observability", () => {
 describe("webhooks", () => {
   it("accepts a correctly signed GitHub payload", async () => {
     const { createHmac } = await import("node:crypto");
-    process.env.GITHUB_WEBHOOK_SECRET = process.env.GITHUB_WEBHOOK_SECRET || "test-webhook-secret";
+    process.env.GITHUB_WEBHOOK_SECRET =
+      process.env.GITHUB_WEBHOOK_SECRET || "test-webhook-secret";
     const body = JSON.stringify({ zen: "test" });
     const signature =
       "sha256=" +

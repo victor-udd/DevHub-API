@@ -10,8 +10,8 @@ COPY package*.json ./
 RUN npm ci --ignore-scripts
 
 COPY . .
-RUN DATABASE_URL=postgresql://x:x@localhost:5432/x npx prisma generate
+RUN DATABASE_URL=postgresql://x:x@localhost:5432/x npx prisma generate --config=prisma.config.ts
 
 ENV NODE_ENV=production
 EXPOSE 3000
-CMD ["sh", "-c", "npx prisma migrate deploy && node src/server.js"]
+CMD ["sh", "-c", "npx prisma migrate deploy --config=prisma.config.ts && node src/server.js"]

@@ -1,13 +1,23 @@
 name: CI
 
 on:
-  pull_request:
   push:
-    branches: [main]
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to the same ref makes older runs irrelevant.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     services:
       postgres:
@@ -16,20 +26,18 @@ jobs:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: devhub_test
         ports:
-          - 5432:5432
+          - 5432/tcp
         options: >-
-          --health-cmd 'pg_isready -U postgres'
-          --health-cmd "pg_isready -U postgres"
+          --health-cmd 'pg_isready -U postgres -d devhub_test'
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
       redis:
         image: redis:7-alpine
         ports:
-          - 6379:6379
+          - 6379/tcp
         options: >-
---health-cmd 'redis-cli ping'
-          --health-cmd "redis-cli ping"
+          --health-cmd 'redis-cli ping'
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -38,11 +46,7 @@ jobs:
       NODE_ENV: test
       DB_USER: postgres
       DB_PASSWORD: postgres
-      DB_HOST: localhost
-      DB_PORT: 5432
       DB_NAME: devhub_test
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/devhub_test
-      REDIS_URL: redis://localhost:6379/1
       JWT_ACCESS_SECRET: ci_access_secret_ci_access_secret_1234
       JWT_REFRESH_SECRET: ci_refresh_secret_ci_refresh_secret_5678
       GITHUB_WEBHOOK_SECRET: ci_webhook_secret_ci_webhook_secret_1234
@@ -57,8 +61,16 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      # Let Docker pick free host ports, then point the app at them. Fixed
+      # 5432:5432 / 6379:6379 mappings fail when the runner already uses them.
+      - name: Expose service ports
+        run: |
+          echo "DB_HOST=127.0.0.1" >> "$GITHUB_ENV"
+          echo "DB_PORT=${{ job.services.postgres.ports['5432'] }}" >> "$GITHUB_ENV"
+          echo "DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/devhub_test" >> "$GITHUB_ENV"
+          echo "REDIS_URL=redis://127.0.0.1:${{ job.services.redis.ports['6379'] }}/1" >> "$GITHUB_ENV"
       - run: npm ci --ignore-scripts
-      - run: npx prisma generate
-      - run: npx prisma migrate deploy
-      - run: npm run lint --if-present
+      - run: npx prisma generate --config=prisma.config.ts
+      - run: npx prisma migrate deploy --config=prisma.config.ts
+      - run: npm run lint
       - run: npm test

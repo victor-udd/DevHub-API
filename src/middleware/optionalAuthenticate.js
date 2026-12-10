@@ -6,7 +6,10 @@ function optionalAuthenticate(req, res, next) {
   const authHeader = req.headers.authorization;
   if (authHeader?.startsWith("Bearer ")) {
     try {
-      req.user = jwt.verify(authHeader.split(" ")[1], process.env.JWT_ACCESS_SECRET);
+      req.user = jwt.verify(
+        authHeader.split(" ")[1],
+        process.env.JWT_ACCESS_SECRET
+      );
     } catch {
       // ignore: treat as anonymous
     }

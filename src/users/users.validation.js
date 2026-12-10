@@ -7,10 +7,7 @@ export const createUserSchema = z.object({
     .string()
     .min(3, "Username is required")
     .max(MAX, "Username is too long"),
-  email: z
-    .string()
-    .email("Enter a valid email")
-    .max(MAX, "Email is too long"),
+  email: z.string().email("Enter a valid email").max(MAX, "Email is too long"),
   // bcrypt ignores everything past 72 bytes
   password: z
     .string()
@@ -19,10 +16,7 @@ export const createUserSchema = z.object({
 });
 
 export const loginSchema = z.object({
-  email: z
-    .string()
-    .email("Enter a valid email")
-    .max(MAX, "Email is too long"),
+  email: z.string().email("Enter a valid email").max(MAX, "Email is too long"),
   password: z
     .string()
     .min(3, "Password must be entered correctly")

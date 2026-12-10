@@ -3,10 +3,7 @@ import cache, { TTL_SECONDS } from "../utils/cache.js";
 import { generateId } from "../utils/snowflake.js";
 import { encodeBase62 } from "../utils/base62.js";
 import logger from "../config/logger.js";
-import {
-  LinkExpiredError,
-  LinkNotFoundError,
-} from "../utils/errors.js";
+import { LinkExpiredError, LinkNotFoundError } from "../utils/errors.js";
 
 const BASE_URL = process.env.BASE_URL || "http://localhost:3000";
 
