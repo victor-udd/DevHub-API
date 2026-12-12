@@ -4,7 +4,9 @@ import { z } from "zod";
 // Validated once at startup: a bad or missing value kills the process here,
 // instead of failing mysteriously on the first request that needs it.
 const schema = z.object({
-  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  NODE_ENV: z
+    .enum(["development", "test", "production"])
+    .default("development"),
   PORT: z.coerce.number().default(3000),
   BASE_URL: z.string().default("http://localhost:3000"),
   DATABASE_URL: z.string().min(1),

@@ -47,7 +47,10 @@ export default async function idempotency(req, res, next) {
       }
 
       return next(
-        new AppError("A request with this Idempotency-Key is still processing", 409)
+        new AppError(
+          "A request with this Idempotency-Key is still processing",
+          409
+        )
       );
     }
   } catch {

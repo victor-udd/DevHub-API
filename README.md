@@ -124,14 +124,27 @@ Errors are always `{ "error": "…", "requestId": "…" }`.
 ## Tests
 
 ```bash
-createdb devhub_test          # once
-npm run test:migrate          # once, applies migrations to devhub_test
-npm test                      # unit + integration
+npm test                      # unit + integration; starts test services if needed
+npm run test:watch            # same environment, watch mode
+npm run test:up               # optional: start only the throwaway Postgres/Redis
+npm run test:down             # stop them
 ```
 
-Tests read `.env.test` (Redis database 1, throwaway JWT secrets, high rate limits) and
-`tests/setup.js` refuses to run unless the database name ends in `devhub_test`, so a test run can
-never touch development data.
+`npm test` uses `docker-compose.test.yml` to bring up Postgres and Redis on dedicated host ports
+(`55432` and `56379`) so it never conflicts with a development database on `5432`/`6379`, applies
+migrations, and then runs Vitest. Set `CI=true` to skip that preparation when external services are
+already provided.
+
+Tests read the committed `.env.test` (throwaway credentials, Redis database 1, test-only JWT
+secrets, high rate limits), and `tests/setup.js` refuses to run unless the database name is
+`devhub_test`, so a test run can never touch development data.
+
+## Lint
+
+```bash
+npm run lint                  # ESLint 10 flat config + Prettier
+npm run lint:fix              # apply safe fixes
+```
 
 ## Operations
 
@@ -139,5 +152,6 @@ never touch development data.
 - Logs are JSON (pino) with `req.id` on every line; `pino-pretty` is used in development.
 - `Idempotency-Key: <key>` on a create request replays the first response (`Idempotent-Replay: true`)
   instead of creating a duplicate.
-- CI (`.github/workflows/ci.yml`) runs `prisma migrate deploy` and `npm test` against throwaway
-  Postgres and Redis service containers.
+- CI (`.github/workflows/ci.yml`) runs on every push, every pull request and on demand. It runs
+  `prisma migrate deploy`, `npm run lint` and `npm test` against throwaway Postgres and Redis
+  service containers; newer pushes cancel superseded runs for the same ref.

@@ -70,4 +70,5 @@ export default {
   createUser,
   updateUser,
   deleteUser,
+  deleteExpired,
 };

@@ -10,7 +10,12 @@ vi.mock("./article.repository.js", () => ({
   },
 }));
 vi.mock("../utils/cache.js", () => ({
-  default: { getJSON: vi.fn(), setJSON: vi.fn(), del: vi.fn(), deleteByPrefix: vi.fn() },
+  default: {
+    getJSON: vi.fn(),
+    setJSON: vi.fn(),
+    del: vi.fn(),
+    deleteByPrefix: vi.fn(),
+  },
   TTL_SECONDS: 60,
 }));
 

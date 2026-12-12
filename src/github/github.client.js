@@ -36,7 +36,9 @@ async function ghFetch(path, attempt = 0) {
   // 429, secondary rate limits (403 + retry-after) and 5xx are worth retrying
   const retryAfter = Number(res.headers.get("retry-after"));
   const retryable =
-    res.status === 429 || res.status >= 500 || (res.status === 403 && retryAfter);
+    res.status === 429 ||
+    res.status >= 500 ||
+    (res.status === 403 && retryAfter);
 
   if (retryable && attempt < 3) {
     const delay = retryAfter

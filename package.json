@@ -2,13 +2,13 @@
   "name": "devhub-api",
   "version": "1.0.0",
   "description": "A backend service for developers to manage notes, articles, useful resources, and GitHub insights",
-  "homepage": "https://github.com/Vickytrip/DevHub-API#readme",
+  "homepage": "https://github.com/victor-udd/DevHub-API#readme",
   "bugs": {
-    "url": "https://github.com/Vickytrip/DevHub-API/issues"
+    "url": "https://github.com/victor-udd/DevHub-API/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Vickytrip/DevHub-API.git"
+    "url": "git+https://github.com/victor-udd/DevHub-API.git"
   },
   "license": "ISC",
   "author": "Victor",
@@ -18,8 +18,13 @@
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "postinstall": "prisma generate && (prisma skills sync || exit 0)",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
     "db:up": "docker compose -f docker-compose.dev.yml up -d",
     "db:down": "docker compose -f docker-compose.dev.yml down",
+    "test:up": "docker compose -f docker-compose.test.yml up -d --wait",
+    "test:down": "docker compose -f docker-compose.test.yml down",
+    "pretest": "node scripts/prepare-tests.js",
     "test": "DOTENV_CONFIG_PATH=.env.test vitest run",
     "test:watch": "DOTENV_CONFIG_PATH=.env.test vitest",
     "test:migrate": "DOTENV_CONFIG_PATH=.env.test npx prisma migrate deploy"
@@ -43,11 +48,13 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@prisma/client": "^7.10.0",
     "@types/node": "^26.6.4",
     "eslint": "^10.6.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.5.6",
+    "globals": "^17.14.0",
     "nodemon": "^3.1.14",
     "pino-pretty": "^13.2.0",
     "prettier": "^3.9.1",

@@ -1,4 +1,4 @@
-import linkService from './link.service.js';
+import linkService from "./link.service.js";
 
 async function createLink(req, res, next) {
   try {
