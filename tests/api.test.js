@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { createHash } from "node:crypto";
+import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
 import request from "supertest";
 import app from "../src/app.js";
 import prisma from "../src/config/prismaClient.js";
@@ -92,6 +93,62 @@ describe("auth", () => {
     await api
       .post("/api/v1/users/refresh-token")
       .send({ refreshToken: rotated.body.refreshToken })
+      .expect(401);
+  });
+
+  it("stores refresh tokens hashed, never as plaintext", async () => {
+    const login = await api
+      .post("/api/v1/users/login")
+      .send({ email: creds.email, password: creds.password })
+      .expect(200);
+    const raw = login.body.refreshToken;
+    const digest = createHash("sha256").update(raw).digest("hex");
+
+    const rows = await prisma.refresh_tokens.findMany({
+      where: { user_id: login.body.user.id },
+    });
+    expect(rows).toHaveLength(1);
+    expect(rows[0].token).toBe(digest);
+    expect(rows[0].token).not.toBe(raw);
+  });
+
+  it("allows only one winner when two refreshes race with the same token", async () => {
+    const login = await api
+      .post("/api/v1/users/login")
+      .send({ email: creds.email, password: creds.password })
+      .expect(200);
+    const first = login.body.refreshToken;
+
+    const results = await Promise.all(
+      Array.from({ length: 2 }, () =>
+        api.post("/api/v1/users/refresh-token").send({ refreshToken: first })
+      )
+    );
+
+    expect(results.filter((r) => r.status === 200)).toHaveLength(1);
+    expect(results.filter((r) => r.status === 401)).toHaveLength(1);
+
+    // The losing attempt is treated as token reuse, revoking the whole family.
+    const winner = results.find((r) => r.status === 200).body.refreshToken;
+    await api
+      .post("/api/v1/users/refresh-token")
+      .send({ refreshToken: winner })
+      .expect(401);
+  });
+
+  it("revokes a session on logout using the token hash", async () => {
+    const login = await api
+      .post("/api/v1/users/login")
+      .send({ email: creds.email, password: creds.password })
+      .expect(200);
+
+    await api
+      .post("/api/v1/users/logout")
+      .send({ refreshToken: login.body.refreshToken })
+      .expect(204);
+    await api
+      .post("/api/v1/users/refresh-token")
+      .send({ refreshToken: login.body.refreshToken })
       .expect(401);
   });
 });
@@ -263,6 +320,23 @@ describe("links", () => {
       .set(headers)
       .send({ url: "https://two.example.com" })
       .expect(422);
+  });
+
+  it("fails closed with 503 when Redis is unavailable", async () => {
+    const before = await prisma.short_links.count();
+    const spy = vi
+      .spyOn(redis, "set")
+      .mockRejectedValue(new Error("Redis down"));
+    try {
+      await api
+        .post("/api/v1/links")
+        .set({ ...auth(token), "Idempotency-Key": "redis-down-key" })
+        .send({ url: "https://down.example.com" })
+        .expect(503);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(await prisma.short_links.count()).toBe(before);
   });
 });
 

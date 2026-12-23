@@ -108,25 +108,24 @@ async function refreshAccessToken(refreshToken) {
     throw new InvalidTokenError("Invalid or expired refresh token");
   }
 
-  const stored = await refreshTokenRepository.findToken(refreshToken);
-  if (!stored) {
-    // Validly signed but not in the DB: it was already used or revoked, so
-    // assume it was copied and kill every session for that user.
-    await refreshTokenRepository.deleteAllForUser(decoded.userId);
-    throw new InvalidTokenError("Refresh token not recognized");
-  }
-
   const user = await userRepository.findById(decoded.userId);
   if (!user) throw new UserNotFoundError();
 
-  // single use: consume the old token, hand out a brand new pair
-  await refreshTokenRepository.deleteToken(refreshToken);
+  // Single-use rotation is atomic: consume the presented token and insert the
+  // replacement in one transaction. If the token is missing (already used,
+  // revoked, or never issued), treat it as reuse and revoke all sessions.
   const newRefreshToken = generateRefreshToken(user);
-  await refreshTokenRepository.saveToken(
-    user.id,
+  const rotated = await refreshTokenRepository.rotateToken(
+    refreshToken,
+    decoded.userId,
     newRefreshToken,
     new Date(Date.now() + REFRESH_TTL_MS)
   );
+
+  if (!rotated) {
+    await refreshTokenRepository.deleteAllForUser(decoded.userId);
+    throw new InvalidTokenError("Refresh token not recognized");
+  }
 
   return {
     accessToken: generateAccessToken(user),
