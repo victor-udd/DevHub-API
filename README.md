@@ -9,7 +9,7 @@ resources, and share short links, with a GitHub activity feed.
 - **Express 5** with a layered architecture
 - **PostgreSQL 16** + **Prisma 7** (driver adapter `@prisma/adapter-pg`, migrations)
 - **Redis 7** (cache-aside, idempotency keys, link lookup cache)
-- **JWT** access/refresh tokens (bcrypt hashing, refresh rotation with reuse detection)
+- **JWT** access/refresh tokens (bcrypt password hashing, SHA-256-hashed refresh tokens, atomic rotation with reuse detection)
 - **Zod** for input validation, **Pino** for structured logs, **Helmet** for headers
 - **Vitest** + **Supertest** for unit and integration tests
 - **Nginx** + **Docker Compose** for deployment, **GitHub Actions** for CI
@@ -151,7 +151,8 @@ npm run lint:fix              # apply safe fixes
 - `GET /health` for liveness probes, `GET /live` for liveness + Postgres.
 - Logs are JSON (pino) with `req.id` on every line; `pino-pretty` is used in development.
 - `Idempotency-Key: <key>` on a create request replays the first response (`Idempotent-Replay: true`)
-  instead of creating a duplicate.
+  instead of creating a duplicate. Requests with a key fail closed with `503` when Redis is
+  unavailable, so retries can never bypass idempotency.
 - CI (`.github/workflows/ci.yml`) runs on every push, every pull request and on demand. It runs
   `prisma migrate deploy`, `npm run lint` and `npm test` against throwaway Postgres and Redis
   service containers; newer pushes cancel superseded runs for the same ref.

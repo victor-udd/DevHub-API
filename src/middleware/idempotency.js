@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import redis from "../config/redisClient.js";
+import logger from "../config/logger.js";
 import AppError from "../utils/appError.js";
 
 const TTL_SECONDS = 24 * 60 * 60;
@@ -30,7 +31,14 @@ export default async function idempotency(req, res, next) {
     );
 
     if (!claimed) {
-      const saved = JSON.parse((await redis.get(redisKey)) || "{}");
+      const savedRaw = await redis.get(redisKey);
+      let saved = {};
+      try {
+        saved = JSON.parse(savedRaw || "{}");
+      } catch {
+        // Corrupt/tampered value: fail closed so we don't guess.
+        return next(new AppError("Idempotency state is unavailable", 503));
+      }
 
       if (saved.bodyHash !== bodyHash) {
         return next(
@@ -54,8 +62,10 @@ export default async function idempotency(req, res, next) {
       );
     }
   } catch {
-    // Redis down: skip idempotency rather than blocking writes
-    return next();
+    // Fail closed: when a client provides an Idempotency-Key we must not
+    // proceed without a working idempotency store, or retries could create
+    // duplicate side effects.
+    return next(new AppError("Idempotency service unavailable", 503));
   }
 
   const send = res.json.bind(res);
@@ -74,7 +84,11 @@ export default async function idempotency(req, res, next) {
           TTL_SECONDS
         )
       : redis.del(redisKey); // failed attempts can be retried with the same key
-    save.catch(() => {});
+    save.catch((err) => {
+      // The claim stays in "processing", so retries are rejected rather than
+      // performing a duplicate write.
+      logger.error({ err, redisKey }, "Failed to persist idempotency result");
+    });
     return send(body);
   };
 
