@@ -149,6 +149,9 @@ npm run lint:fix              # apply safe fixes
 ## Operations
 
 - `GET /health` for liveness probes, `GET /live` for liveness + Postgres.
+- Refresh tokens are stored as SHA-256 hashes and rotated atomically (consume old + insert new in one
+  transaction). The `20261223000000_hash_refresh_tokens` migration revokes all legacy plaintext
+  tokens, so clients must log in again after upgrading.
 - Logs are JSON (pino) with `req.id` on every line; `pino-pretty` is used in development.
 - `Idempotency-Key: <key>` on a create request replays the first response (`Idempotent-Replay: true`)
   instead of creating a duplicate. Requests with a key fail closed with `503` when Redis is
